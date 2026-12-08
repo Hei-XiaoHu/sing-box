@@ -210,6 +210,9 @@ type interfaceDialer struct {
 }
 
 func (d *interfaceDialer) DialContext(ctx context.Context, network string, destination M.Socksaddr) (net.Conn, error) {
+	if err := d.parent.guard.check(destination); err != nil {
+		return nil, err
+	}
 	if destination.Addr.Zone() == "" && isLinkScoped(destination.Addr) {
 		destination.Addr = destination.Addr.WithZone(strconv.Itoa(d.interfaceIndex))
 	}

@@ -372,10 +372,22 @@ func (r *Router) UpdateRules(rules []option.Rule, ruleSets []option.RuleSet) err
 	r.ruleSetMap = newRuleSetMap
 	r.network.Initialize(r.ruleSets)
 
-	r.ruleSetUpdater = R.NewRuleSetUpdater(r.ctx, newRuleSets)
+	r.ruleSetUpdater = R.NewRuleSetUpdater(r.ctx, r.logger, newRuleSets)
 	if r.ruleSetUpdater != nil {
 		r.ruleSetUpdater.Start()
 	}
+	r.hasUpdatableRuleSet = false
+	for _, options := range ruleSets {
+		if options.Type != C.RuleSetTypeInline {
+			r.hasUpdatableRuleSet = true
+		}
+	}
+	for _, ruleSet := range newRuleSets {
+		ruleSet.RegisterCallback(func(adapter.RuleSet) {
+			r.updateRuleSetNeedFindProcess()
+		})
+	}
+	r.updateRuleSetNeedFindProcess()
 	if oldRuleSetUpdater != nil {
 		oldRuleSetUpdater.Close()
 	}
